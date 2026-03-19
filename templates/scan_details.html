@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}Scan Details - Cyber Agent{% endblock %}
+
+{% block content %}
+<div class="flex justify-between items-center mb-6">
+    <div>
+        <a href="{{ url_for('scans') }}" class="text-blue-600 hover:text-blue-800 text-sm mb-2 inline-block">
+            <i class="fas fa-arrow-left mr-1"></i>Back to Scans
+        </a>
+        <h1 class="text-3xl font-bold text-gray-800">Scan Details</h1>
+        <p class="text-gray-600">{{ scan.target.name }} - {{ scan.target.url }}</p>
+    </div>
+    <div class="text-right">
+        <span class="px-3 py-1 rounded-full text-sm font-medium
+            {% if scan.status == 'completed' %}bg-green-100 text-green-800
+            {% elif scan.status == 'running' %}bg-blue-100 text-blue-800
+            {% elif scan.status == 'failed' %}bg-red-100 text-red-800
+            {% else %}bg-gray-100 text-gray-800{% endif %}">
+            {{ scan.status.title() }}
+        </span>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+    <div class="bg-white rounded-lg shadow p-4 text-center">
+        <p class="text-gray-500 text-sm">Started</p>
+        <p class="text-lg font-semibold text-gray-800">{{ scan.started_at.strftime('%m/%d %H:%M') }}</p>
+    </div>
+    <div class="bg-white rounded-lg shadow p-4 text-center">
+        <p class="text-gray-500 text-sm">Duration</p>
+        <p class="text-lg font-semibold text-gray-800">
+            {% if scan.completed_at %}
+                {{ ((scan.completed_at - scan.started_at).total_seconds() / 60)|round(1) }} min
+            {% else %}
+                -
+            {% endif %}
+        </p>
+    </div>
+    <div class="bg-white rounded-lg shadow p-4 text-center">
+        <p class="text-gray-500 text-sm">URLs Scanned</p>
+        <p class="text-lg font-semibold text-gray-800">{{ scan.scanned_urls }} / {{ scan.total_urls }}</p>
+    </div>
+    <div class="bg-white rounded-lg shadow p-4 text-center">
+        <p class="text-gray-500 text-sm">Total Findings</p>
+        <p class="text-lg font-semibold {% if scan.findings_count > 0 %}text-red-600{% else %}text-green-600{% endif %}">
+            {{ scan.findings_count }}
+        </p>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
+    <div class="bg-red-100 rounded-lg p-3 text-center">
+        <p class="text-2xl font-bold text-red-600">{{ severity_counts.Critical }}</p>
+        <p class="text-sm text-red-700">Critical</p>
+    </div>
+    <div class="bg-orange-100 rounded-lg p-3 text-center">
+        <p class="text-2xl font-bold text-orange-600">{{ severity_counts.High }}</p>
+        <p class="text-sm text-orange-700">High</p>
+    </div>
+    <div class="bg-yellow-100 rounded-lg p-3 text-center">
+        <p class="text-2xl font-bold text-yellow-600">{{ severity_counts.Medium }}</p>
+        <p class="text-sm text-yellow-700">Medium</p>
+    </div>
+    <div class="bg-blue-100 rounded-lg p-3 text-center">
+        <p class="text-2xl font-bold text-blue-600">{{ severity_counts.Low }}</p>
+        <p class="text-sm text-blue-700">Low</p>
+    </div>
+    <div class="bg-gray-100 rounded-lg p-3 text-center">
+        <p class="text-2xl font-bold text-gray-600">{{ severity_counts.Info }}</p>
+        <p class="text-sm text-gray-700">Info</p>
+    </div>
+</div>
+
+{% if scan.status == 'running' %}
+<div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+    <div class="flex items-center">
+        <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600 mr-3"></div>
+        <span class="text-blue-800 font-medium">Scan in progress...</span>
+    </div>
+    <div class="mt-2">
+        <div class="w-full bg-blue-200 rounded-full h-2">
+            <div class="bg-blue-600 h-2 rounded-full transition-all" id="progress-bar" style="width: {{ (scan.scanned_urls / scan.total_urls * 100) if scan.total_urls > 0 else 0 }}%"></div>
+        </div>
+        <p class="text-sm text-blue-600 mt-1" id="progress-text">{{ scan.scanned_urls }} of {{ scan.total_urls }} URLs scanned</p>
+    </div>
+</div>
+{% endif %}
+
+<div class="bg-white rounded-lg shadow">
+    <div class="p-4 border-b border-gray-200">
+        <h2 class="text-lg font-semibold text-gray-800">Findings</h2>
+    </div>
+    <div class="p-4">
+        {% if findings %}
+            <div class="space-y-4">
+                {% for finding in findings %}
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <div class="flex justify-between items-start mb-3">
+                            <div>
+                                <span class="px-2 py-1 text-xs rounded-full font-semibold
+                                    {% if finding.severity == 'Critical' %}severity-critical
+                                    {% elif finding.severity == 'High' %}severity-high
+                                    {% elif finding.severity == 'Medium' %}severity-medium
+                                    {% elif finding.severity == 'Low' %}severity-low
+                                    {% else %}severity-info{% endif %}">
+                                    {{ finding.severity }}
+                                </span>
+                                <h3 class="text-lg font-semibold text-gray-800 mt-2">{{ finding.vulnerability_type }}</h3>
+                            </div>
+                            {% if finding.cve_id %}
+                                <div class="text-right">
+                                    <span class="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">{{ finding.cve_id }}</span>
+                                    {% if finding.cvss_score %}
+                                        <p class="text-xs text-gray-500 mt-1">CVSS: {{ finding.cvss_score }}</p>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <p class="text-gray-600 mb-3">{{ finding.description }}</p>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm mb-3">
+                            <div>
+                                <p class="font-medium text-gray-700">URL:</p>
+                                <p class="text-gray-600 break-all">{{ finding.url }}</p>
+                            </div>
+                            {% if finding.parameter %}
+                                <div>
+                                    <p class="font-medium text-gray-700">Parameter:</p>
+                                    <p class="text-gray-600">{{ finding.parameter }}</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        {% if finding.evidence %}
+                            <div class="p-3 bg-gray-50 rounded mb-3">
+                                <p class="font-medium text-gray-700 text-sm mb-1">Evidence:</p>
+                                <code class="text-xs text-gray-600 break-all">{{ finding.evidence }}</code>
+                            </div>
+                        {% endif %}
+                        
+                        {% if finding.remediation %}
+                            <div class="p-3 bg-green-50 rounded border border-green-200">
+                                <p class="font-medium text-green-800 text-sm mb-1"><i class="fas fa-wrench mr-1"></i>Remediation:</p>
+                                <p class="text-green-700 text-sm">{{ finding.remediation }}</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-8">
+                <i class="fas fa-check-circle text-green-300 text-4xl mb-3"></i>
+                <p class="text-gray-500">No vulnerabilities detected in this scan</p>
+                <p class="text-sm text-gray-400 mt-1">This is a good sign, but always verify manually</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if scan.status == 'running' %}
+<script>
+function refreshStatus() {
+    fetch('{{ url_for("scan_status", scan_id=scan.id) }}')
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('progress-bar').style.width = data.progress + '%';
+            document.getElementById('progress-text').textContent = `${data.scanned_urls} of ${data.total_urls} URLs scanned`;
+            if (data.status === 'completed') {
+                location.reload();
+            }
+        });
+}
+
+setInterval(refreshStatus, 3000);
+</script>
+{% endif %}
+{% endblock %}

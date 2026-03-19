@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Cyber Agent{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <h1 class="text-3xl font-bold text-gray-800">Dashboard</h1>
+    <p class="text-gray-600">Overview of your security posture</p>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+    <div class="bg-white rounded-lg shadow p-6">
+        <div class="flex items-center">
+            <div class="p-3 rounded-full bg-blue-100 text-blue-600">
+                <i class="fas fa-bullseye text-xl"></i>
+            </div>
+            <div class="ml-4">
+                <p class="text-gray-500 text-sm">Total Targets</p>
+                <p class="text-2xl font-bold text-gray-800">{{ targets_count }}</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow p-6">
+        <div class="flex items-center">
+            <div class="p-3 rounded-full bg-green-100 text-green-600">
+                <i class="fas fa-search text-xl"></i>
+            </div>
+            <div class="ml-4">
+                <p class="text-gray-500 text-sm">Total Scans</p>
+                <p class="text-2xl font-bold text-gray-800">{{ scans_count }}</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow p-6">
+        <div class="flex items-center">
+            <div class="p-3 rounded-full bg-red-100 text-red-600">
+                <i class="fas fa-exclamation-triangle text-xl"></i>
+            </div>
+            <div class="ml-4">
+                <p class="text-gray-500 text-sm">Critical Findings</p>
+                <p class="text-2xl font-bold text-red-600">{{ critical_count }}</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow p-6">
+        <div class="flex items-center">
+            <div class="p-3 rounded-full bg-orange-100 text-orange-600">
+                <i class="fas fa-bug text-xl"></i>
+            </div>
+            <div class="ml-4">
+                <p class="text-gray-500 text-sm">High Severity</p>
+                <p class="text-2xl font-bold text-orange-600">{{ high_count }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-white rounded-lg shadow">
+        <div class="p-4 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-gray-800">Recent Scans</h2>
+        </div>
+        <div class="p-4">
+            {% if recent_scans %}
+                <div class="space-y-3">
+                    {% for scan in recent_scans %}
+                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                            <div>
+                                <p class="font-medium text-gray-800">{{ scan.target.name }}</p>
+                                <p class="text-sm text-gray-500">{{ scan.started_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <span class="px-2 py-1 text-xs rounded-full 
+                                    {% if scan.status == 'completed' %}bg-green-100 text-green-800
+                                    {% elif scan.status == 'running' %}bg-blue-100 text-blue-800 scan-running
+                                    {% elif scan.status == 'failed' %}bg-red-100 text-red-800
+                                    {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                    {{ scan.status.title() }}
+                                </span>
+                                <span class="text-sm text-gray-600">{{ scan.findings_count }} findings</span>
+                                <a href="{{ url_for('scan_details', scan_id=scan.id) }}" class="text-blue-600 hover:text-blue-800">
+                                    <i class="fas fa-arrow-right"></i>
+                                </a>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-gray-500 text-center py-4">No scans yet. <a href="{{ url_for('targets') }}" class="text-blue-600">Add a target</a> to get started.</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow">
+        <div class="p-4 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-gray-800">Latest Findings</h2>
+        </div>
+        <div class="p-4">
+            {% if recent_findings %}
+                <div class="space-y-3">
+                    {% for finding in recent_findings %}
+                        <div class="p-3 border-l-4 
+                            {% if finding.severity == 'Critical' %}border-red-500 bg-red-50
+                            {% elif finding.severity == 'High' %}border-orange-500 bg-orange-50
+                            {% elif finding.severity == 'Medium' %}border-yellow-500 bg-yellow-50
+                            {% else %}border-blue-500 bg-blue-50{% endif %}">
+                            <div class="flex items-center justify-between">
+                                <span class="px-2 py-1 text-xs rounded font-semibold
+                                    {% if finding.severity == 'Critical' %}severity-critical
+                                    {% elif finding.severity == 'High' %}severity-high
+                                    {% elif finding.severity == 'Medium' %}severity-medium
+                                    {% elif finding.severity == 'Low' %}severity-low
+                                    {% else %}severity-info{% endif %}">
+                                    {{ finding.severity }}
+                                </span>
+                                <span class="text-xs text-gray-500">{{ finding.created_at.strftime('%m/%d %H:%M') }}</span>
+                            </div>
+                            <p class="mt-2 font-medium text-gray-800">{{ finding.vulnerability_type }}</p>
+                            <p class="text-sm text-gray-600 truncate">{{ finding.url[:60] }}...</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-gray-500 text-center py-4">No findings yet. Run a scan to detect vulnerabilities.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="mt-8 bg-white rounded-lg shadow p-6">
+    <h2 class="text-lg font-semibold text-gray-800 mb-4">Quick Start</h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <a href="{{ url_for('targets') }}" class="p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-400 hover:bg-blue-50 transition">
+            <i class="fas fa-plus-circle text-blue-500 text-2xl mb-2"></i>
+            <h3 class="font-semibold text-gray-800">Add Target</h3>
+            <p class="text-sm text-gray-600">Define a web application to scan</p>
+        </a>
+        <div class="p-4 border-2 border-dashed border-gray-300 rounded-lg">
+            <i class="fas fa-play-circle text-green-500 text-2xl mb-2"></i>
+            <h3 class="font-semibold text-gray-800">Start Scan</h3>
+            <p class="text-sm text-gray-600">Run security tests against your target</p>
+        </div>
+        <div class="p-4 border-2 border-dashed border-gray-300 rounded-lg">
+            <i class="fas fa-file-alt text-purple-500 text-2xl mb-2"></i>
+            <h3 class="font-semibold text-gray-800">Review Findings</h3>
+            <p class="text-sm text-gray-600">Analyze and export vulnerability reports</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
